@@ -58,4 +58,3 @@ def windows(values: np.ndarray, window: int) -> np.ndarray:
     """Window i ends at i + window - 1; forecasting uses the previous window."""
     view = np.lib.stride_tricks.sliding_window_view(values, window, axis=0)
     return view.swapaxes(1, 2)
-

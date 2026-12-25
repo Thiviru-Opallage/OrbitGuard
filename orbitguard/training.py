@@ -50,14 +50,18 @@ def train_channel(root: Path, output: Path, name: str, config: TrainingConfig) -
     val_targets = observed[boundary - w :]
     training = {
         "forecast": fit_network(
-            forecaster, frames[: boundary - w][train_targets],
+            forecaster,
+            frames[: boundary - w][train_targets],
             values[w:boundary, :1][train_targets],
             (frames[boundary - w : -1][val_targets], values[boundary:, :1][val_targets]),
             config,
         ),
         "autoencoder": fit_network(
-            autoencoder, frames[: boundary - w + 1], frames[: boundary - w + 1],
-            (frames[boundary - w + 1 :], frames[boundary - w + 1 :]), config,
+            autoencoder,
+            frames[: boundary - w + 1],
+            frames[: boundary - w + 1],
+            (frames[boundary - w + 1 :], frames[boundary - w + 1 :]),
+            config,
         ),
     }
     forest = IsolationForest(n_estimators=150, random_state=config.seed, n_jobs=config.threads)
@@ -70,12 +74,18 @@ def train_channel(root: Path, output: Path, name: str, config: TrainingConfig) -
         **baseline_scores(original, values, forest, mad_scale, config, warmup=False),
     }
     calibration = {
-        method: calibrate(scores[boundary:], config.quantile) for method, scores in validation.items()
+        method: calibrate(scores[boundary:], config.quantile)
+        for method, scores in validation.items()
     }
     output = output / name
     checkpoint = output / "detector.pt"
     detector = Detector(
-        uuid4().hex, name, config, normalizer, forecaster, autoencoder,
+        uuid4().hex,
+        name,
+        config,
+        normalizer,
+        forecaster,
+        autoencoder,
         {method: calibration[method] for method in ("forecast", "autoencoder")},
     )
     # Model selection and threshold calibration end before opening held-out data or labels.
@@ -113,4 +123,3 @@ def train_channel(root: Path, output: Path, name: str, config: TrainingConfig) -
 
         log_run(report, checkpoint, report_path)
     return report
-

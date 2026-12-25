@@ -55,6 +55,10 @@ class Detector:
             model.load_state_dict(state[name])
             model.eval()
         return cls(
-            state["version"], state["channel"], config, normalizer, *modules, state["calibration"],
+            state["version"],
+            state["channel"],
+            config,
+            normalizer,
+            *modules,
+            state["calibration"],
         )
-

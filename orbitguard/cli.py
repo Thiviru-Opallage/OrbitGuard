@@ -4,13 +4,17 @@ import os
 from pathlib import Path
 
 from orbitguard.config import TrainingConfig
-from orbitguard.data import catalog, fetch
+from orbitguard.data import fetch, validate_channel
 
 
 def main():
     parser = argparse.ArgumentParser(prog="orbitguard")
-    parser.add_argument("--data", type=Path, default=Path(os.getenv("ORBITGUARD_DATA", "data/telemanom")))
-    parser.add_argument("--artifacts", type=Path, default=Path(os.getenv("ORBITGUARD_ARTIFACTS", "artifacts")))
+    parser.add_argument(
+        "--data", type=Path, default=Path(os.getenv("ORBITGUARD_DATA", "data/telemanom"))
+    )
+    parser.add_argument(
+        "--artifacts", type=Path, default=Path(os.getenv("ORBITGUARD_ARTIFACTS", "artifacts"))
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     source = commands.add_parser("fetch", help="Download telemetry and public annotations")
     source.add_argument("--channels", nargs="+")
@@ -31,13 +35,13 @@ def main():
         if args.epochs is not None:
             overrides["epochs"] = args.epochs
         config = TrainingConfig(**overrides)
-        channels = args.channels or sorted(path.stem for path in (args.data / "train").glob("*.npy"))
+        channels = args.channels or sorted(
+            path.stem for path in (args.data / "train").glob("*.npy")
+        )
         if not channels:
             parser.error("No telemetry found. Use orbitguard fetch first.")
-        known = catalog(args.data)
         for channel in channels:
-            if channel not in known:
-                parser.error(f"Unknown Telemanom channel {channel}")
+            validate_channel(channel)
             report = train_channel(args.data, args.artifacts, channel, config)
             for method, metrics in report["metrics"].items():
                 print(
@@ -56,4 +60,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

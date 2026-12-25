@@ -43,7 +43,9 @@ def fit_network(
     train = TensorDataset(torch.tensor(inputs), torch.tensor(targets))
     valid = TensorDataset(*(torch.tensor(array) for array in validation))
     batches = DataLoader(
-        train, batch_size=cfg.batch_size, shuffle=True,
+        train,
+        batch_size=cfg.batch_size,
+        shuffle=True,
         generator=torch.Generator().manual_seed(cfg.seed),
     )
     validation_batches = DataLoader(valid, batch_size=cfg.batch_size)
@@ -78,8 +80,9 @@ def fit_network(
 @torch.inference_mode()
 def predict(model: nn.Module, inputs: np.ndarray, batch_size: int) -> np.ndarray:
     model.eval()
-    return np.concatenate([
-        model(torch.tensor(inputs[i : i + batch_size])).numpy()
-        for i in range(0, len(inputs), batch_size)
-    ])
-
+    return np.concatenate(
+        [
+            model(torch.tensor(inputs[i : i + batch_size])).numpy()
+            for i in range(0, len(inputs), batch_size)
+        ]
+    )

@@ -86,7 +86,8 @@ def create_app(data: Path, artifacts: Path, dsn: str | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=f"Expected {width} features per sample")
         if len(request.observations) <= detector.config.window:
             raise HTTPException(
-                status_code=422, detail=f"Supply more than {detector.config.window} observations",
+                status_code=422,
+                detail=f"Supply more than {detector.config.window} observations",
             )
         try:
             replay = Replay(detector, np.asarray(request.observations, dtype=float), request.method)
@@ -145,4 +146,3 @@ app = create_app(
     Path(os.getenv("ORBITGUARD_ARTIFACTS", "artifacts")),
     os.getenv("ORBITGUARD_DB_DSN"),
 )
-

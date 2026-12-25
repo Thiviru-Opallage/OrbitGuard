@@ -18,7 +18,10 @@ def evaluate(
     labels_scored = labels[valid]
     predictions = alerts[valid]
     precision, recall, f1, _ = precision_recall_fscore_support(
-        labels_scored, predictions, average="binary", zero_division=0,
+        labels_scored,
+        predictions,
+        average="binary",
+        zero_division=0,
     )
     negatives = int((~labels_scored).sum())
     # Maximize one-to-one matches, then favor earlier confirmations among valid assignments.
@@ -41,10 +44,12 @@ def evaluate(
         "point_f1": float(f1),
         "pr_auc_ap": (
             float(average_precision_score(labels_scored, ratios[valid]))
-            if labels_scored.any() else None
+            if labels_scored.any()
+            else None
         ),
         "false_alarm_rate": float((predictions & ~labels_scored).sum() / negatives)
-        if negatives else None,
+        if negatives
+        else None,
         "event_precision": matches / len(events) if events else 0.0,
         "event_recall": matches / len(truth) if truth else 0.0,
         "event_f1": 2 * matches / (len(events) + len(truth)) if events or truth else 0.0,
@@ -54,4 +59,3 @@ def evaluate(
         "labelled_events": len(truth),
         "scored_points": int(valid.sum()),
     }
-

@@ -12,12 +12,12 @@ dependencies = [
     "pandas>=2.2,<4",
     "scipy>=1.13,<2",
     "scikit-learn>=1.5,<2",
-    "statsmodels>=0.14.4,<0.15",
+    "statsmodels>=0.14.4,<1",
     "torch>=2.6,<3",
     "fastapi>=0.115,<1",
     "uvicorn>=0.34,<1",
     "streamlit>=1.49,<2",
-    "plotly>=6,<7",
+    "plotly>=6,<8",
     "psycopg[binary]>=3.2,<4",
     "mlflow>=3.5,<4",
 ]
@@ -27,6 +27,9 @@ dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.12,<1"]
 
 [project.scripts]
 orbitguard = "orbitguard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["orbitguard*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

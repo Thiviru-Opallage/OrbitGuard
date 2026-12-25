@@ -29,8 +29,8 @@ def catalog(root: Path) -> dict[str, Channel]:
             name = row["chan_id"]
             length = int(row["num_values"])
             mission = row["spacecraft"]
-            if not CHANNEL.fullmatch(name) or name in channels or mission not in {"SMAP", "MSL"}:
-                raise ValueError(f"Invalid or duplicate channel metadata: {name}")
+            if not CHANNEL.fullmatch(name) or mission not in {"SMAP", "MSL"} or length < 1:
+                raise ValueError(f"Invalid channel metadata: {name}")
             parsed = ast.literal_eval(row["anomaly_sequences"])
             intervals = tuple((start, end) for start, end in parsed)
             if any(
@@ -38,7 +38,18 @@ def catalog(root: Path) -> dict[str, Channel]:
                 for start, end in intervals
             ):
                 raise ValueError(f"Invalid anomaly interval for {name}")
-            channels[name] = Channel(name, mission, intervals, length)
+            if name in channels:
+                previous = channels[name]
+                if (previous.mission, previous.length) != (mission, length):
+                    raise ValueError(f"Conflicting channel metadata: {name}")
+                intervals = previous.intervals + intervals
+            merged: list[tuple[int, int]] = []
+            for start, end in sorted(intervals):
+                if merged and start <= merged[-1][1]:
+                    merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+                else:
+                    merged.append((start, end))
+            channels[name] = Channel(name, mission, tuple(merged), length)
         return channels
 
 
@@ -53,11 +64,7 @@ def load_split(root: Path, name: str, split: str) -> np.ndarray:
         raise ValueError("Split must be train or test")
     path = root / split / f"{validate_channel(name)}.npy"
     values = np.load(path, allow_pickle=False)
-    if (
-        values.ndim != 2
-        or min(values.shape) < 1
-        or values.dtype.kind not in "fiu"
-    ):
+    if values.ndim != 2 or min(values.shape) < 1 or values.dtype.kind not in "fiu":
         raise ValueError(f"Expected a numeric [samples, features] array at {path}")
     return values.astype(np.float64)
 
@@ -116,4 +123,3 @@ def fetch(root: Path, selected: list[str], archive: Path | None = None) -> None:
         test = load_split(root, name, "test")
         if train.shape[1] != test.shape[1] or len(test) != channels[name].length:
             raise ValueError(f"Array dimensions disagree with source metadata for {name}")
-

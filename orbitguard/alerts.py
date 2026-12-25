@@ -92,4 +92,3 @@ def alert_trace(scores: np.ndarray, calibration, config: TrainingConfig):
         ratios.append(ratio)
         alerted.append(grouper.observe(index, ratio))
     return np.asarray(limits), np.asarray(ratios), np.asarray(alerted), grouper.events
-

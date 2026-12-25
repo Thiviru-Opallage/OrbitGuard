@@ -25,4 +25,3 @@ class TrainingConfig:
             raise ValueError("Invalid validation fraction or calibration quantile")
         if not 0 < self.learning_rate < 1 or self.consecutive < 1 or self.merge_gap < 0:
             raise ValueError("Invalid learning rate or alert policy")
-

@@ -34,13 +34,20 @@ class EventStore:
     def save(self, replay: Replay):
         rows = [
             (
-                replay.detector.channel, replay.detector.version, replay.method,
-                event.start, event.detected_at, event.end, event.peak_ratio, event.severity,
+                replay.detector.channel,
+                replay.detector.version,
+                replay.method,
+                event.start,
+                event.detected_at,
+                event.end,
+                event.peak_ratio,
+                event.severity,
             )
             for event in replay.events
         ]
         with self.connect() as conn, conn.cursor() as cursor:
-            cursor.executemany("""
+            cursor.executemany(
+                """
                 INSERT INTO detection_events (
                     channel, model_version, method, start_sample, detected_at, end_sample,
                     peak_ratio, severity
@@ -48,15 +55,19 @@ class EventStore:
                 ON CONFLICT (channel, model_version, method, start_sample) DO UPDATE
                 SET end_sample = EXCLUDED.end_sample, severity = EXCLUDED.severity,
                     peak_ratio = EXCLUDED.peak_ratio
-            """, rows)
+            """,
+                rows,
+            )
         return len(rows)
 
     def list(self, channel: str | None, limit: int, offset: int):
         with self.connect() as conn:
-            return conn.execute("""
+            return conn.execute(
+                """
                 SELECT * FROM detection_events
                 WHERE (%(channel)s::text IS NULL OR channel = %(channel)s)
                 ORDER BY recorded_at DESC, channel, model_version, method, start_sample DESC
                 LIMIT %(limit)s OFFSET %(offset)s
-            """, {"channel": channel, "limit": limit, "offset": offset}).fetchall()
-
+            """,
+                {"channel": channel, "limit": limit, "offset": offset},
+            ).fetchall()

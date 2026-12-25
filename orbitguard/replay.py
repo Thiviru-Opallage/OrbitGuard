@@ -6,7 +6,7 @@ import pandas as pd
 from orbitguard.alerts import alert_trace, severity
 from orbitguard.checkpoint import Detector
 from orbitguard.data import load_split
-from orbitguard.explain import reconstruction_contributors
+from orbitguard.explain import forecast_contributors, reconstruction_contributors
 from orbitguard.scoring import score_neural
 
 
@@ -21,26 +21,35 @@ class Replay:
         self.detector = detector
         self.method = method
         normalized = detector.normalizer.transform(raw)
+        self.normalized = normalized
         neural = score_neural(
-            raw, normalized, detector.normalizer, detector.forecaster,
-            detector.autoencoder, detector.config,
+            raw,
+            normalized,
+            detector.normalizer,
+            detector.forecaster,
+            detector.autoencoder,
+            detector.config,
         )
         signal = neural.forecast_error if method == "forecast" else neural.reconstruction_error
         limits, ratios, flags, self.events = alert_trace(
-            signal, detector.calibration[method], detector.config,
+            signal,
+            detector.calibration[method],
+            detector.config,
         )
         self.feature_errors = neural.feature_errors
-        self.samples = pd.DataFrame({
-            "actual": neural.actual,
-            "forecast": neural.forecast,
-            "reconstruction": neural.reconstruction,
-            "forecast_error": neural.forecast_error,
-            "reconstruction_error": neural.reconstruction_error,
-            "score": signal,
-            "threshold": limits,
-            "ratio": ratios,
-            "alert": flags,
-        }).rename_axis("sample")
+        self.samples = pd.DataFrame(
+            {
+                "actual": neural.actual,
+                "forecast": neural.forecast,
+                "reconstruction": neural.reconstruction,
+                "forecast_error": neural.forecast_error,
+                "reconstruction_error": neural.reconstruction_error,
+                "score": signal,
+                "threshold": limits,
+                "ratio": ratios,
+                "alert": flags,
+            }
+        ).rename_axis("sample")
         self.samples["severity"] = [
             severity(ratio) if np.isfinite(ratio) else "Unavailable" for ratio in ratios
         ]
@@ -58,11 +67,12 @@ class Replay:
         if not np.isfinite(errors).any():
             return []
         if self.method == "forecast":
-            return [{
-                "feature": "Telemetry target",
-                "squared_residual": float(self.samples.iloc[index]["forecast_error"]),
-                "share": 1.0,
-            }]
+            window = self.detector.config.window
+            return forecast_contributors(
+                self.detector.forecaster,
+                self.normalized[index - window : index],
+                self.normalized[index, 0],
+            )
         return reconstruction_contributors(errors)
 
     def release(self, start: int, stop: int):
@@ -73,4 +83,3 @@ class Replay:
             # JSON uses null for unavailable/warm-up values.
             fields = {key: value if pd.notna(value) else None for key, value in row.items()}
             yield {"sample": sample, **fields}
-

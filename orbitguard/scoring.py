@@ -47,10 +47,14 @@ def score_neural(
     valid_reconstruction = np.isfinite(feature_errors).any(axis=1)
     reconstruction_errors = np.full(n, np.nan)
     reconstruction_errors[valid_reconstruction] = np.nanmean(
-        feature_errors[valid_reconstruction], axis=1,
+        feature_errors[valid_reconstruction],
+        axis=1,
     )
     return NeuralScores(
         np.where(observed, raw[:, 0], np.nan),
-        forecast, reconstructed, forecast_errors, reconstruction_errors, feature_errors,
+        forecast,
+        reconstructed,
+        forecast_errors,
+        reconstruction_errors,
+        feature_errors,
     )
-
