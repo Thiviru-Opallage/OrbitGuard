@@ -1,0 +1,80 @@
+name: orbitguard
+
+x-app: &app
+  build: .
+  image: orbitguard:local
+  init: true
+  environment:
+    ORBITGUARD_DATA: /app/data/telemanom
+    ORBITGUARD_ARTIFACTS: /app/checkpoints
+    ORBITGUARD_DB_DSN: postgresql://orbitguard:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/orbitguard
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+  volumes:
+    - ./data:/app/data:ro
+    - ./checkpoints:/app/checkpoints:ro
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: orbitguard
+      POSTGRES_DB: orbitguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U orbitguard -d orbitguard"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  database-init:
+    <<: *app
+    command: [orbitguard, init-db]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    <<: *app
+    command: [streamlit, run, dashboard/app.py, --server.address=0.0.0.0]
+    ports:
+      - "127.0.0.1:8501:8501"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mlflow:
+    <<: *app
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --allowed-hosts=localhost:*,127.0.0.1:*,mlflow:*
+      - --backend-store-uri=sqlite:////var/lib/orbitguard/mlflow.db
+      - --artifacts-destination=/var/lib/orbitguard/mlartifacts
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow_data:/var/lib/orbitguard
+
+volumes:
+  postgres_data:
+  mlflow_data:
+
