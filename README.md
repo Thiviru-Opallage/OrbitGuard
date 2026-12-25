@@ -4,6 +4,8 @@ OrbitGuard is an experimental spacecraft telemetry monitor for NASA's Soil Moist
 
 **Research software. OrbitGuard is not flight-certified mission control software.**
 
+![OrbitGuard dashboard displaying a historical SMAP telemetry trace with grouped alerts and feature-level evidence](docs/mission-monitor.webp)
+
 ## Run the mission monitor
 
 Use Python 3.11–3.14 and run these commands from the repository root. The bundled models cover SMAP channel P-1 and MSL channel M-1.
